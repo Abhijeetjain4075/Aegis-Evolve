@@ -15,6 +15,14 @@ Each experiment needs a hypothesis, fixture, oracle, expected and measured resul
 - Process-local replay rejection.
 - Audit-chain integrity, ordering and anchored-tail checks.
 
+## Additional GitHub snapshot validation
+
+- Recursive Git tree hash reconstruction against the commit's immutable tree SHA.
+- Nested directory SHA mismatch, root tree mutation, missing parent directory, empty directory, .git path, case-insensitive collision and unexpected directory-size rejection.
+- Independent Git CLI oracle: create a local bare repository and use git mktree to compare adapter tree reconstruction with Git's object serialization.
+- Git blob SHA-1/SHA-256 verification, content substitution, response-size bounds, redirect refusal, invalid token syntax and trusted API origin checks.
+- Snapshot tests use local mock HTTP servers and a local temporary Git object database; they do not require customer credentials or execute repository content.
+
 ## Required adversarial suites
 
 | Suite | Cases | Acceptance |

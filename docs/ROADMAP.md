@@ -15,11 +15,14 @@
 
 ## M1 — Repository identity and immutable acquisition
 
-- GitHub App installation and repository ID verification.
-- Explicit tenant consent and ownership proof.
-- Snapshot acquisition from fixed commit and immutable Git tree.
-- Complete Git object-mode, submodule, LFS and symlink policy.
-- Provenance and license inventory.
+- [x] Read-only GitHub REST snapshot library: resolves the default branch to one commit, then reads immutable commit/tree/blob object IDs.
+- [x] Reconstruct and verify recursive Git tree objects against the root tree SHA; independently checked against Git `mktree`.
+- [x] Verify downloaded Git blob bytes against their Git object IDs, then build a SHA-256 content manifest.
+- [x] Reject truncated trees, unsupported object modes, symlinks, submodules, LFS pointers, unsafe paths, path collisions and snapshots above bounded resource ceilings.
+- [ ] Production GitHub App installation-token issuer with only repository metadata/content read permissions.
+- [ ] Verify GitHub installation/repository identity server-side and prove explicit tenant consent/ownership.
+- [ ] Persist source snapshot and provenance metadata in a durable, tenant-scoped store.
+- [ ] License/provenance inventory and policy for upstream-preserving changes.
 
 ## M2 — Policy and evidence service
 
