@@ -33,7 +33,7 @@ Install the App only on the repository/repositories that Aegis-Evolve is explici
 
 Configure these through Lightning Studio's secret/environment settings or a dedicated secret manager. Do not commit the PEM, put it in a `.env` file, pass it as a command-line argument, paste it into this chat, or include it in logs/artifacts. App and installation identifiers are not private keys, but should still be deployment settings rather than source constants.
 
-The token source rejects absent variables, malformed IDs, non-RSA keys, RSA keys below 2048 bits, malformed/ambiguous PEM input, and untrusted API origins. It does not print or return secret values in error messages.
+The token source rejects absent variables, malformed IDs, non-RSA keys, RSA keys below 2048 bits, malformed/ambiguous PEM input, and untrusted API origins. It does not print or return secret values in error messages. Token validation deliberately does not assume the historical 40-character token format: GitHub began rolling out a stateless installation-token format in April 2026, and this code accepts variable-length printable values within a 16 KiB safety ceiling.
 
 The CLI command aegis snapshot OWNER REPOSITORY uses NewFromEnvironment automatically. The constructor loads a PEM value into process memory. A future hosted production control plane should obtain the key from a KMS/HSM or workload secret manager, support key rotation/revocation, and never persist private key material in the database.
 

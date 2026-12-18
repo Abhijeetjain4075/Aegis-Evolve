@@ -710,6 +710,21 @@ func TestTokenResponseRejectsLifetimesAboveOneHourTolerance(t *testing.T) {
 	}
 }
 
+func TestValidTokenAcceptsStatelessInstallationTokenFormat(t *testing.T) {
+	// GitHub's newer stateless installation-token format is not fixed at
+	// the historical 40-character length.
+	token := "ghs_12345_JWT." + strings.Repeat("aB9_-", 80)
+	if len(token) == 40 {
+		t.Fatal("test token unexpectedly has historical fixed length")
+	}
+	if !validToken(token) {
+		t.Fatal("variable-length stateless installation token was rejected")
+	}
+	if validToken(strings.Repeat("a", maxTokenLength+1)) {
+		t.Fatal("installation token above the hard size ceiling was accepted")
+	}
+}
+
 func TestTokenSourceRejectsInvalidNamesWithoutHTTP(t *testing.T) {
 	key, keyPEM := testKeyPEM(t)
 	calls := atomic.Int32{}

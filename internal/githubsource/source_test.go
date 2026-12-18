@@ -272,6 +272,19 @@ func TestFetchRejectsUnsafeTreeVariants(t *testing.T) {
 	}
 }
 
+func TestValidTokenAcceptsVariableLengthStatelessInstallationToken(t *testing.T) {
+	token := "ghs_12345_JWT." + strings.Repeat("Ab9_-", 80)
+	if len(token) == 40 {
+		t.Fatal("fixture must not be the historical 40-character token")
+	}
+	if !validToken(token) {
+		t.Fatal("variable-length stateless installation token rejected")
+	}
+	if validToken(strings.Repeat("x", maxInstallationTokenLength+1)) {
+		t.Fatal("token above configured size limit accepted")
+	}
+}
+
 func TestVerifyRecursiveTreeMatchesGitMktree(t *testing.T) {
 	git, err := exec.LookPath("git")
 	if err != nil {

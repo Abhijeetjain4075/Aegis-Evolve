@@ -1,6 +1,6 @@
 # Build status — Aegis-Evolve security kernel, GitHub snapshot and App token provider
 
-**Snapshot date:** 2026-12-18
+**Snapshot date:** 2026-12-19
 **Stage:** M0 foundation and M1 read-only repository acquisition slice implemented locally; real GitHub App credentials still pending
 **Version:** 0.2.0-dev
 
@@ -13,7 +13,7 @@
 - Short-lived Ed25519 capability tokens with canonical payload checks, signer/audience/tenant/repository/base-commit/policy bindings, path and operation scopes, bounded batch checks, and a process-local replay-guard reference.
 - Hash-chained audit records with sequence, metadata, monotonic timestamp checks, and verification against an externally stored checkpoint.
 - Read-only GitHub REST snapshot library: pins one default-branch commit, fetches its recursive tree and blobs by immutable object IDs, reconstructs and verifies root/subtree Git tree SHAs, verifies blob content against Git blob IDs, and creates a SHA-256 manifest.
-- GitHub App token provider: RS256 JWT generation with numeric App ID or Client ID issuer, RSA PKCS#1/PKCS#8 key validation, installation/account identity check, one-repository Contents: read + Metadata: read token request, response-scope and expiry validation, redirect refusal, bounded token cache and per-repository singleflight.
+- GitHub App token provider: RS256 JWT generation with numeric App ID or Client ID issuer, RSA PKCS#1/PKCS#8 key validation, installation/account identity check, one-repository Contents: read + Metadata: read token request, response-scope and expiry validation, redirect refusal, bounded token cache, per-repository singleflight, and compatibility with the newer variable-length stateless installation-token format.
 - Runtime secret constructor reads AEGIS_GITHUB_APP_ISSUER, AEGIS_GITHUB_INSTALLATION_ID and AEGIS_GITHUB_APP_PRIVATE_KEY_PEM without logging their values. No real App credentials are configured in this workspace.
 - End-to-end mock integration test connects the GitHub App token provider directly to the snapshot client; it verifies the JWT signature, least-privilege token scope and retrieved file content.
 - CLI commands: version, validate-path, and read-only snapshot OWNER REPOSITORY. Snapshot command verifies repository identity and manifest, then prints metadata and digest only; source contents are not printed or written to disk.
@@ -26,13 +26,13 @@ All checks below were executed in the connected Lightning Studio Linux/amd64 CPU
 
 - gofmt, git diff --check, go vet ./... passed.
 - go test -cover ./... passed.
-- go test -json ./...: 123 passing test/subtest events, 0 failures, across 8 packages.
+- go test -json ./...: 125 passing test/subtest events, 0 failures, across 8 packages.
 - go test -shuffle=on -count=20 ./... passed for every package.
 - CGO_ENABLED=1 CC=gcc go test -race ./... passed for every package.
 - Bounded 3-second fuzz sessions passed:
-  - path validator: 9,105 executions;
-  - capability token parser: 39,251 executions;
-  - GitHub branch-ref validator: 11,896 executions.
+  - path validator: 11,679 executions;
+  - capability token parser: 55,358 executions;
+  - GitHub branch-ref validator: 15,613 executions.
 - Cross-compilation passed for Linux ARM64, Windows AMD64, Windows ARM64 and macOS ARM64.
 - CLI smoke tests passed: version, valid path, snapshot metadata summary, invalid selector, bad manifest, missing runtime secrets and expected help exit code.
 - GitHub snapshot integration tests use local mock HTTP servers; recursive tree serialization was independently compared with a local bare Git repository using git mktree.
@@ -45,7 +45,7 @@ All checks below were executed in the connected Lightning Studio Linux/amd64 CPU
 |---|---:|
 | cmd/aegis | 89.0% |
 | internal/capability | 81.0% |
-| internal/githubapp | 87.8% |
+| internal/githubapp | 88.2% |
 | internal/githubsource | 84.3% |
 | internal/ledger | 76.7% |
 | internal/manifest | 81.4% |
