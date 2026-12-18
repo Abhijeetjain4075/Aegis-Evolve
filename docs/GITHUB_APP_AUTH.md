@@ -35,7 +35,7 @@ Configure these through Lightning Studio's secret/environment settings or a dedi
 
 The token source rejects absent variables, malformed IDs, non-RSA keys, RSA keys below 2048 bits, malformed/ambiguous PEM input, and untrusted API origins. It does not print or return secret values in error messages.
 
-The constructor loads a PEM value into process memory. A future hosted production control plane should obtain the key from a KMS/HSM or workload secret manager, support key rotation/revocation, and never persist private key material in the database.
+The CLI command aegis snapshot OWNER REPOSITORY uses NewFromEnvironment automatically. The constructor loads a PEM value into process memory. A future hosted production control plane should obtain the key from a KMS/HSM or workload secret manager, support key rotation/revocation, and never persist private key material in the database.
 
 ## Authentication sequence
 

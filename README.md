@@ -26,6 +26,16 @@ Do not use this prototype to execute untrusted repository code, process customer
 
 See [docs/BUILD_STATUS.md](docs/BUILD_STATUS.md) for the implementation boundary and validation record, [docs/GITHUB_SNAPSHOT.md](docs/GITHUB_SNAPSHOT.md) for the snapshot trust model, and [docs/GITHUB_APP_AUTH.md](docs/GITHUB_APP_AUTH.md) for the App credential contract.
 
+## Read-only snapshot command
+
+After configuring the GitHub App runtime secrets listed in [docs/GITHUB_APP_AUTH.md](docs/GITHUB_APP_AUTH.md), run:
+
+```sh
+go run ./cmd/aegis snapshot OWNER REPOSITORY
+```
+
+The command reads the default branch through the read-only GitHub App token provider, verifies the Git tree/blob IDs and manifest, then prints repository identity, pinned commit, file count and manifest digest. It does not print source contents or write to GitHub.
+
 ## Local checks
 
 Requires Go 1.27 or newer.
@@ -43,6 +53,7 @@ Examples:
 ```sh
 go run ./cmd/aegis version
 go run ./cmd/aegis validate-path src/main.go
+go run ./cmd/aegis snapshot OWNER REPOSITORY
 ```
 
 ## Engineering rules

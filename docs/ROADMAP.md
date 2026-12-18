@@ -22,6 +22,7 @@
 - [x] GitHub App JWT and installation-token provider library: RS256, App ID/Client ID issuer, installation/account check, one-repository token request, Contents: read + Metadata: read only.
 - [x] Validate token expiry/permissions/repository scope, prevent redirects, bound cache and coalesce concurrent token minting.
 - [x] End-to-end mock integration from App token minting through immutable GitHub snapshot verification.
+- [x] Read-only snapshot CLI that uses runtime secrets, verifies the returned repository/manifest identity and emits metadata/digest only.
 - [ ] Register/install the App and configure runtime secrets in Lightning Studio; no real App credentials have been supplied or exercised.
 - [ ] Verify tenant-to-repository authorization, explicit consent and ownership beyond the App's installation-level identity check.
 - [ ] Persist source snapshot and provenance metadata in a durable, tenant-scoped store.

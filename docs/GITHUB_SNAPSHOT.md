@@ -21,16 +21,26 @@ The adapter does not create branches, modify repository contents, create pull re
 
 The complete tree is structurally and cryptographically checked before source blob fetching begins. The tree serializer's output is independently compared with Git's own `git mktree` implementation in tests.
 
+## Operator command
+
+After setting the GitHub App runtime secrets, run:
+
+```sh
+go run ./cmd/aegis snapshot OWNER REPOSITORY
+```
+
+The command verifies the returned repository name, manifest repository/commit binding, file bytes and Git tree identifier, then prints only the repository identity, default branch, pinned commit/tree IDs, file count, total bytes and manifest digest. It never prints repository file contents or writes changes to GitHub.
+
 ## Trust and permissions
 
-The production `TokenSource` implementation must be provided by a separately reviewed GitHub App integration. For this read-only adapter, grant no write permissions. Expected repository permissions are:
+The repository contains a locally tested GitHub App token provider in internal/githubapp. It implements the TokenSource interface and requests a token narrowed to one repository with Contents: read and Metadata: read only. No live App has been configured yet. For this adapter, grant no write permissions. Expected repository permissions are:
 
 - Contents: read-only.
 - Metadata: read-only.
 
 Do not inject a personal access token with broader rights merely to make a test pass. Do not log installation tokens. Do not save them in the snapshot, manifest, audit ledger or build artifacts.
 
-The current adapter validates token syntax and obtains it through an interface; it does **not** itself verify GitHub App installation identity, permission grants, repository ownership, tenant consent, token revocation or tenant-to-repository authorization. Those are M1 identity/control-plane responsibilities.
+The snapshot adapter validates token syntax and receives its token through an interface. The companion App provider verifies the configured installation ID/account and checks the returned token's repository and permissions, but neither package implements tenant consent, proof of repository ownership, token revocation monitoring or tenant-to-repository authorization. Those remain identity/control-plane responsibilities.
 
 ## Origin and network controls
 
