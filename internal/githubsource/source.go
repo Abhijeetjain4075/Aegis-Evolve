@@ -25,8 +25,8 @@ import (
 )
 
 const (
-	apiVersion                 = "2022-11-28"
-	maxInstallationTokenLength = 8192
+	apiVersion                 = "2026-03-10"
+	maxInstallationTokenLength = 16 << 10
 	defaultHTTPTimeout         = 30 * time.Second
 )
 

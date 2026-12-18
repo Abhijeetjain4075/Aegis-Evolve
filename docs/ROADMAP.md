@@ -19,8 +19,11 @@
 - [x] Reconstruct and verify recursive Git tree objects against the root tree SHA; independently checked against Git `mktree`.
 - [x] Verify downloaded Git blob bytes against their Git object IDs, then build a SHA-256 content manifest.
 - [x] Reject truncated trees, unsupported object modes, symlinks, submodules, LFS pointers, unsafe paths, path collisions and snapshots above bounded resource ceilings.
-- [ ] Production GitHub App installation-token issuer with only repository metadata/content read permissions.
-- [ ] Verify GitHub installation/repository identity server-side and prove explicit tenant consent/ownership.
+- [x] GitHub App JWT and installation-token provider library: RS256, App ID/Client ID issuer, installation/account check, one-repository token request, Contents: read + Metadata: read only.
+- [x] Validate token expiry/permissions/repository scope, prevent redirects, bound cache and coalesce concurrent token minting.
+- [x] End-to-end mock integration from App token minting through immutable GitHub snapshot verification.
+- [ ] Register/install the App and configure runtime secrets in Lightning Studio; no real App credentials have been supplied or exercised.
+- [ ] Verify tenant-to-repository authorization, explicit consent and ownership beyond the App's installation-level identity check.
 - [ ] Persist source snapshot and provenance metadata in a durable, tenant-scoped store.
 - [ ] License/provenance inventory and policy for upstream-preserving changes.
 

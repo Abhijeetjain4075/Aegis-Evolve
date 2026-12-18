@@ -23,6 +23,18 @@ Each experiment needs a hypothesis, fixture, oracle, expected and measured resul
 - Git blob SHA-1/SHA-256 verification, content substitution, response-size bounds, redirect refusal, invalid token syntax and trusted API origin checks.
 - Snapshot tests use local mock HTTP servers and a local temporary Git object database; they do not require customer credentials or execute repository content.
 
+## GitHub App token-provider validation
+
+- Verify App JWT signature, RS256 header, issuer, issue time and expiry.
+- Accept numeric App ID and documented Client ID issuer forms; reject malformed issuer strings.
+- Accept RSA PKCS#1 and PKCS#8 PEM; reject non-RSA, malformed, concatenated and sub-2048-bit keys.
+- Verify repository installation ID and owner account before token minting.
+- Inspect token-creation request: exactly one repository, Contents: read, Metadata: read.
+- Reject write/extra permissions, repository mismatch, multi-repository response, expired/too-short/overlong token lifetimes and malformed token responses.
+- Verify redirects are not followed, response sizes are bounded, secret values are not logged, cache eviction is bounded, and concurrent cache misses coalesce.
+- End-to-end mock integration: pass a generated installation token from the App provider into the read-only snapshot client and verify the resulting file content/manifest.
+- Live test remains blocked until an App is registered/installed and its issuer, installation ID and RSA PEM are provided through Lightning runtime secrets.
+
 ## Required adversarial suites
 
 | Suite | Cases | Acceptance |
@@ -48,6 +60,8 @@ go test ./...
 go test -race ./...
 go test -run '^$' -fuzz FuzzValidate -fuzztime 10s ./internal/repopath
 go test -run '^$' -fuzz FuzzVerify -fuzztime 10s ./internal/capability
+go test -run '^$' -fuzz FuzzValidateBranch -fuzztime 10s ./internal/githubsource
+go test ./internal/githubapp
 ```
 
 Fuzzing commands are bounded experiments, not a substitute for a dedicated CI fuzzing budget or independent security review.

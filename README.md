@@ -6,9 +6,9 @@ Aegis-Evolve is an evidence-driven software change platform. It is being built t
 
 ## Status
 
-This repository contains the first security-kernel foundation, not a production-ready autonomous engineering service. Implemented foundations: conservative repository-path validation, deterministic snapshot manifests, patch-risk classification, short-lived Ed25519 capability claims with explicit issuer/tenant/repository/base-commit/policy binding, hash-chained audit records, and a read-only GitHub snapshot library that verifies Git tree and blob object IDs.
+This repository contains the first security-kernel foundation, not a production-ready autonomous engineering service. Implemented foundations: conservative repository-path validation, deterministic snapshot manifests, patch-risk classification, short-lived Ed25519 capability claims with explicit issuer/tenant/repository/base-commit/policy binding, hash-chained audit records, a read-only GitHub snapshot library that verifies Git tree and blob object IDs, and a GitHub App installation-token provider that is locally tested but not yet configured with real App credentials.
 
-Not implemented: a production GitHub App token issuer and installation authorization, tenant consent and ownership proof, control-plane API, worker isolation, persistent replay protection, durable evidence storage, telemetry, deployment orchestration, or multi-tenant operations.
+Not implemented: a live GitHub App registration/credential configuration and tenant authorization service, tenant consent and ownership proof, control-plane API, worker isolation, persistent replay protection, durable evidence storage, telemetry, deployment orchestration, or multi-tenant operations.
 
 Do not use this prototype to execute untrusted repository code, process customer secrets, merge pull requests automatically, or deploy to production.
 
@@ -21,9 +21,10 @@ Do not use this prototype to execute untrusted repository code, process customer
 - `internal/capability`: Ed25519 scoped capabilities and a process-local replay-guard reference.
 - `internal/ledger`: hash-chained audit records and trusted-checkpoint verification.
 - `internal/githubsource`: read-only GitHub default-branch snapshot acquisition with commit pinning and Git object-hash verification.
+- `internal/githubapp`: GitHub App RS256 JWT and one-repository read-only installation-token provider; runtime credentials are not yet configured.
 - `docs/`: architecture, threat model, validation plan and roadmap.
 
-See [docs/BUILD_STATUS.md](docs/BUILD_STATUS.md) for the implementation boundary and validation record, and [docs/GITHUB_SNAPSHOT.md](docs/GITHUB_SNAPSHOT.md) for the snapshot trust model.
+See [docs/BUILD_STATUS.md](docs/BUILD_STATUS.md) for the implementation boundary and validation record, [docs/GITHUB_SNAPSHOT.md](docs/GITHUB_SNAPSHOT.md) for the snapshot trust model, and [docs/GITHUB_APP_AUTH.md](docs/GITHUB_APP_AUTH.md) for the App credential contract.
 
 ## Local checks
 

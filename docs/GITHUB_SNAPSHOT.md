@@ -66,7 +66,8 @@ These rules are intentionally stricter than Git itself. A later compatibility fe
 - Only the default branch can be fetched; callers cannot select arbitrary tags/commits yet.
 - No pagination fallback or non-recursive tree fallback exists. A truncated response fails closed.
 - Blob fetches are sequential; no parallel fetch scheduler, bounded concurrency, retry policy, or rate-limit backoff is implemented.
-- TokenSource is injected; production GitHub App installation-token minting and permission verification remain unimplemented.
+- TokenSource is injected. A GitHub App installation-token provider exists and is locally mock-tested, but real credentials, App installation and live API validation remain pending.
+- Installation tokens are capped at 16 KiB, requests are bounded by a client timeout, and redirects are disabled.
 - The adapter does not materialize files onto disk, run package managers, build the project, or execute tests from the repository.
 - Git SHA-1 object IDs are integrity-checked to Git's existing object format; the additional file manifest uses SHA-256. This is not a claim that SHA-1 is collision-resistant for arbitrary attacker-chosen files.
 - Snapshot content integrity is checked, but provenance/licensing analysis and secret-content scanning are separate future stages.

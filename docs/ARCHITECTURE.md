@@ -25,7 +25,7 @@ Aegis-Evolve is a controlled software-change system. The model proposes a change
 
 ## Initial implementation boundary
 
-The first milestone is pure Go library code for repository path validation, content-addressed manifests, patch-risk classification, Ed25519 capability claims and hash-chained audit records. It is not connected to an API, database, GitHub App, sandbox, telemetry service or deployment provider.
+The first implementation milestone contains pure Go libraries for repository path validation, content-addressed manifests, patch-risk classification, Ed25519 capability claims, hash-chained audit records, immutable GitHub snapshots, and a locally tested GitHub App token-provider library. It is not yet connected to live GitHub App credentials/tenant authorization, a database, sandbox, telemetry service or deployment provider.
 
 ## Target data flow
 
