@@ -291,17 +291,18 @@ At the start of this documentation/commit task:
 - No force-push, branch deletion, merge or deployment is authorized by this record.
 - The Git push result, final commit hash, post-push remote comparison and final clean/retained workspace status must be appended below after execution; do not infer success from a local commit.
 
-### Final Git delivery (fill only after verified)
-- Commit hash:
-- Commit subject:
-- Pushed branch:
-- Remote HEAD after push:
-- Local HEAD after push:
-- GitHub push confirmation:
-- Tracked working-tree status:
-- Preserved local binary checksum:
-- Validation commands/results:
-- Remaining untracked or intentionally excluded artifacts:
+### Final Git delivery (verified 2026-12-19)
+- Engineering commit: `3b5805a14ca9c9bf812ccc6658599dce74414dbb`.
+- Commit subject: `feat: add postgres control plane and secure webhook foundation`.
+- Documentation receipt commit: recorded in the subsequent commit that adds this verified delivery receipt.
+- Pushed branch: `feat/secure-core-foundation`.
+- Push confirmation: GitHub accepted `651e138..3b5805a` for `origin/feat/secure-core-foundation`.
+- Remote branch HEAD was independently queried with `git ls-remote` and matched local HEAD `3b5805a14ca9c9bf812ccc6658599dce74414dbb` before this receipt update.
+- Tracked working tree after the engineering commit: clean; local branch matched its upstream.
+- Preserved local binary: `aegis`, 10 MB ELF x86-64; SHA-256 `c25d89ca085eff31df84fdb8dcfd7d014b59cf74794137f5f41508128d6f88ef`. It remains untracked and unchanged.
+- Validation: gofmt, `go test -count=1 ./...`, `go vet ./...`, `CGO_ENABLED=1 CC=/usr/bin/gcc go test -race -count=1 ./...`, `go test -shuffle=on -count=5 ./...`, `go build -o /tmp/aegis-prepush-20261219 ./cmd/aegis`, `go mod verify`, `go mod tidy -diff`, `git diff --check`, staged secret-pattern scan — all passed.
+- PostgreSQL integration suites were not executed against Neon: `AEGIS_TEST_DATABASE_URL` was absent and the opt-in tests skipped. Migration 0005 remains unapplied.
+- Remaining untracked artifact: only the intentionally preserved `aegis` executable. No other source or documentation changes were left unstaged.
 
 ---
 
