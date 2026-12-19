@@ -51,7 +51,7 @@ type Limits struct {
 func DefaultLimits() Limits {
 	return Limits{
 		MaxTreeEntries:   4096,
-		MaxFiles:         128,
+		MaxFiles:         1024,
 		MaxBlobBytes:     8 << 20,
 		MaxTotalBytes:    64 << 20,
 		MaxResponseBytes: 16 << 20,
@@ -198,6 +198,16 @@ func New(baseURL string, httpClient *http.Client, tokens TokenSource, limits Lim
 	}, nil
 }
 
+func countRegularFiles(entries []treeEntry) int {
+	count := 0
+	for _, entry := range entries {
+		if entry.Type == "blob" && (entry.Mode == "100644" || entry.Mode == "100755") {
+			count++
+		}
+	}
+	return count
+}
+
 // FetchDefaultBranch resolves the default branch once, then reads only immutable
 // commit/tree/blob object IDs. No repository source code is evaluated or executed.
 func (c *Client) FetchDefaultBranch(ctx context.Context, owner, repository string) (Snapshot, error) {
@@ -206,7 +216,7 @@ func (c *Client) FetchDefaultBranch(ctx context.Context, owner, repository strin
 	}
 	token, err := c.tokens.InstallationToken(ctx, owner, repository)
 	if err != nil {
-		return Snapshot{}, fmt.Errorf("obtain repository installation token: token source failed")
+		return Snapshot{}, fmt.Errorf("obtain repository installation token: %w", err)
 	}
 	if !validToken(token) {
 		return Snapshot{}, fmt.Errorf("token source returned an invalid token")
@@ -264,7 +274,28 @@ func (c *Client) FetchDefaultBranch(ctx context.Context, owner, repository strin
 		return Snapshot{}, fmt.Errorf("Git tree integrity verification failed: %w", err)
 	}
 
-	fileEntries := make([]treeEntry, 0)
+	regularFileCount := countRegularFiles(tree.Tree)
+	var estimatedTotalBytes, largestBlobBytes int64
+	for _, entry := range tree.Tree {
+		if entry.Type != "blob" || (entry.Mode != "100644" && entry.Mode != "100755") {
+			continue
+		}
+		if entry.Size > 0 {
+			if entry.Size > c.limits.MaxTotalBytes-estimatedTotalBytes {
+				estimatedTotalBytes = c.limits.MaxTotalBytes + 1
+			} else if estimatedTotalBytes <= c.limits.MaxTotalBytes {
+				estimatedTotalBytes += entry.Size
+			}
+		}
+		if entry.Size > largestBlobBytes {
+			largestBlobBytes = entry.Size
+		}
+	}
+	if regularFileCount > c.limits.MaxFiles {
+		return Snapshot{}, fmt.Errorf("repository snapshot budget exceeded: files=%d (limit=%d), advertised_total_bytes=%d (limit=%d), largest_blob_bytes=%d (per-file_limit=%d)", regularFileCount, c.limits.MaxFiles, estimatedTotalBytes, c.limits.MaxTotalBytes, largestBlobBytes, c.limits.MaxBlobBytes)
+	}
+
+	fileEntries := make([]treeEntry, 0, regularFileCount)
 	var totalBytes int64
 	for _, entry := range tree.Tree {
 		if entry.Type == "tree" && entry.Mode == "040000" {

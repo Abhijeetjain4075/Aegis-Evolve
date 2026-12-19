@@ -239,3 +239,36 @@ func TestRunRejectsBadArgumentsAndUnknownCommand(t *testing.T) {
 		}
 	}
 }
+
+func TestRunMigrateRequiresDatabaseURLWithoutLeakingIt(t *testing.T) {
+	t.Setenv("AEGIS_DATABASE_URL", "")
+	var stdout, stderr bytes.Buffer
+	if got := run([]string{"migrate", "status"}, &stdout, &stderr); got != 1 {
+		t.Fatalf("exit = %d, want 1", got)
+	}
+	if stdout.Len() != 0 || !strings.Contains(stderr.String(), "AEGIS_DATABASE_URL is not configured") {
+		t.Fatalf("unexpected output: stdout=%q stderr=%q", stdout.String(), stderr.String())
+	}
+}
+
+func TestRunMigrateRejectsUnknownAction(t *testing.T) {
+	var stdout, stderr bytes.Buffer
+	if got := run([]string{"migrate", "drop"}, &stdout, &stderr); got != 2 {
+		t.Fatalf("exit = %d, want 2", got)
+	}
+	if !strings.Contains(stderr.String(), "usage:") {
+		t.Fatalf("usage missing from stderr: %q", stderr.String())
+	}
+}
+
+func TestRunServeRequiresDatabaseAndWebhookSecret(t *testing.T) {
+	t.Setenv("AEGIS_DATABASE_URL", "")
+	t.Setenv("AEGIS_GITHUB_WEBHOOK_SECRET", "")
+	var stdout, stderr bytes.Buffer
+	if got := run([]string{"serve"}, &stdout, &stderr); got != 1 {
+		t.Fatalf("exit = %d, want 1", got)
+	}
+	if stdout.Len() != 0 || !strings.Contains(stderr.String(), "AEGIS_DATABASE_URL is not configured") {
+		t.Fatalf("unexpected output: stdout=%q stderr=%q", stdout.String(), stderr.String())
+	}
+}

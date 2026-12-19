@@ -3,6 +3,7 @@ package capability
 
 import (
 	"bytes"
+	"context"
 	"crypto/ed25519"
 	"crypto/rand"
 	"encoding/base64"
@@ -57,6 +58,10 @@ type ReplayGuard interface {
 	Consume(jti string, expiresAt int64, now int64) error
 }
 
+type ContextReplayGuard interface {
+	ConsumeContext(ctx context.Context, jti string, expiresAt int64, now int64) error
+}
+
 // MemoryReplayGuard is a single-process reference implementation, not a distributed production replay store.
 type MemoryReplayGuard struct {
 	mu       sync.Mutex
@@ -86,6 +91,16 @@ func (g *MemoryReplayGuard) Consume(jti string, expiresAt int64, now int64) erro
 	}
 	g.consumed[jti] = expiresAt
 	return nil
+}
+
+func (g *MemoryReplayGuard) ConsumeContext(ctx context.Context, jti string, expiresAt int64, now int64) error {
+	if ctx == nil {
+		return fmt.Errorf("context is required")
+	}
+	if err := ctx.Err(); err != nil {
+		return err
+	}
+	return g.Consume(jti, expiresAt, now)
 }
 
 func NewJTI() (string, error) {
@@ -198,6 +213,22 @@ func VerifyAndConsume(token string, publicKey ed25519.PublicKey, expected Bindin
 		return Claims{}, err
 	}
 	if err := guard.Consume(claims.JTI, claims.ExpiresAt, now.Unix()); err != nil {
+		return Claims{}, err
+	}
+	return claims, nil
+}
+
+// VerifyAndConsumeContext is the request-scoped form for durable guards. It
+// propagates cancellation/deadlines to the database serialization point.
+func VerifyAndConsumeContext(ctx context.Context, token string, publicKey ed25519.PublicKey, expected Binding, now time.Time, guard ContextReplayGuard) (Claims, error) {
+	if ctx == nil || guard == nil {
+		return Claims{}, fmt.Errorf("context and replay guard are required")
+	}
+	claims, err := VerifyBound(token, publicKey, expected, now)
+	if err != nil {
+		return Claims{}, err
+	}
+	if err := guard.ConsumeContext(ctx, claims.JTI, claims.ExpiresAt, now.Unix()); err != nil {
 		return Claims{}, err
 	}
 	return claims, nil

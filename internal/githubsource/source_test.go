@@ -130,6 +130,19 @@ func writeCommit(w http.ResponseWriter, treeSHA ...string) {
 	_ = json.NewEncoder(w).Encode(value)
 }
 
+func TestCountRegularFiles(t *testing.T) {
+	entries := []treeEntry{
+		{Path: "a.go", Mode: "100644", Type: "blob"},
+		{Path: "b.sh", Mode: "100755", Type: "blob"},
+		{Path: "dir", Mode: "040000", Type: "tree"},
+		{Path: "link", Mode: "120000", Type: "blob"},
+		{Path: "submodule", Mode: "160000", Type: "commit"},
+	}
+	if got := countRegularFiles(entries); got != 2 {
+		t.Fatalf("countRegularFiles() = %d, want 2", got)
+	}
+}
+
 func TestFetchDefaultBranchBuildsDeterministicVerifiedSnapshot(t *testing.T) {
 	content := []byte("source-content-v1")
 	blobSHA := gitBlobSHA1(content)

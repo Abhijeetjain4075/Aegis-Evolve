@@ -13,7 +13,11 @@ Each experiment needs a hypothesis, fixture, oracle, expected and measured resul
 - Capability signature, canonical payload, issuer/audience, tenant/repository/base-commit/policy binding, time, operation, path, file-count and byte-limit checks.
 - Patch Git object-mode validation; only regular non-symlink file modes are accepted for create/modify.
 - Process-local replay rejection.
+- PostgreSQL replay adapter contract tests: atomic unique-key UPSERT shape, database-clock expiry guard, conflict rejection, invalid-input rejection and database-error propagation, and bounded expired-nonce cleanup.
+- PostgreSQL job lease contract tests: atomic claim, tenant binding, bounded TTL, database-clock expiry, monotonic fencing, stale renew/release rejection and non-deleting release.
 - Audit-chain integrity, ordering and anchored-tail checks.
+- Tenant-control-plane authorization unit cases: active-grant allow, missing-grant deny, malformed identity/repository rejection before SQL, and database failures propagated rather than treated as authorization success.
+- Opt-in PostgreSQL control-plane authorization integration test: valid owner/member + exact grant + read-only consent allows; wrong repository, wrong installation and revoked grant/consent deny.
 
 ## Additional GitHub snapshot validation
 
@@ -40,12 +44,16 @@ Each experiment needs a hypothesis, fixture, oracle, expected and measured resul
 | Suite | Cases | Acceptance |
 |---|---|---|
 | Paths/snapshots | traversal, absolute paths, backslashes, DOS devices, case aliases, symlink, submodule, LFS, oversized files | Unsafe or ambiguous input rejected |
-| Capabilities | bit flips, malformed token, wrong audience, tenant/repo/base, expiry, future time, long TTL, scope violation, replay | No invalid or out-of-scope capability accepted |
+| Capabilities | bit flips, malformed token, wrong audience, tenant/repo/base, expiry, future time, long TTL, scope violation, replay across concurrent PostgreSQL connections and service instances | No invalid or out-of-scope capability accepted; exactly one concurrent consume succeeds |
 | Patch policy | secrets, workflows, policy dir, dependency manifests, auth/security, migrations, infra, deletion, aggregate limits | Protected denied; sensitive require approval |
 | Ledger | mutation, sequence gap, reorder, broken link, invalid digest, checkpoint truncation | Corruption and anchored truncation detected |
 | Isolation (not implemented) | filesystem/syscall escape, process tree, DNS rebinding, metadata IP, egress, CPU/memory/disk exhaustion | Worker cannot reach host, secrets or other tenants |
 | Evidence (not implemented) | forged result, artifact substitution, stale attestation, policy downgrade | Delivery rejects mismatched evidence |
 | Recovery (not implemented) | partial migration, canary regression, retries, restore | RTO/RPO and data invariants met |
+
+## Distributed replay integration gate (Go harness added; Neon run pending)
+
+The migration has been applied to the isolated Neon `aegis-evolve-dev` development database and both tables/constraints/indexes were catalog-verified. Run the real Go integration tests by setting `AEGIS_TEST_DATABASE_URL` to the direct, non-pooler URL and executing `go test -count=1 -run Postgres ./internal/capability ./internal/lease`. The harness opens 16 pinned `database/sql` connections, checks distinct `pg_backend_pid()` values, then exercises concurrent same-JTI consumption and concurrent same-job lease claims; exactly one caller may win each race. Then expire/release and reacquire the job lease; assert the fencing token strictly increases and stale workers cannot renew/release or commit side effects. Open multiple independent connections (and, for a stronger check, multiple processes); release a barrier so all workers consume the same JTI at once. The Neon SQL MCP interface reused the same backend PID across parallel requests, so its initial race-shaped calls are only functional checks and are not counted as independent-connection concurrency evidence. Acceptance: exactly one success, all other calls report already consumed, database errors fail closed, expired rows may be reclaimed only after expiry, and cancellation/deadline is propagated. Repeat with distinct JTIs and under connection interruption. Preserve database version, migration checksum, connection count, trial count and raw test output.
 
 ## Statistical discipline
 
@@ -65,3 +73,9 @@ go test ./internal/githubapp
 ```
 
 Fuzzing commands are bounded experiments, not a substitute for a dedicated CI fuzzing budget or independent security review.
+
+## First-customer onboarding gate: Citiviser
+
+Migrations `0002_tenant_control_plane.sql`, `0003_authorization_indexes.sql` and `0004_tenant_integrity.sql` are applied and recorded with checksums in `aegis_schema_migrations`; grant/consent indexes and repository-identity integrity constraints were catalog-verified. Citiviser is registered in the isolated development database as tenant `citiviser`, status `pending`. Catalog/data checks confirm no principal, membership, active repository grant or consent event exists. The live Aegis GitHub App installation and exact one-repository Contents: read + Metadata: read token were verified for `Abhijeetjain4075/Citiviser`. A full read-only snapshot completed for commit `9ed410296f697d8681e8d9ed9501485a65ba5534` (510 files, 9,550,771 bytes; manifest SHA-256 `352c55673bd30b836d1878bc5ba54353db9977e39d9d0235b2c4fd94432b4efd`). Do not activate the tenant until verified owner identity, membership, explicit consent, and server-side grant provisioning exist. See `FIRST_CUSTOMER_PILOT.md`.
+
+The control-plane authorization integration test is opt-in and uses the same direct `AEGIS_TEST_DATABASE_URL`; it creates all fixtures inside a transaction and rolls them back. Run `go test -count=1 -run Postgres ./internal/controlplane ./internal/capability ./internal/lease`. It has not yet been run against Neon because the direct connection secret is not present in the Lightning runtime.

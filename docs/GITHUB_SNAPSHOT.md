@@ -33,18 +33,18 @@ The command verifies the returned repository name, manifest repository/commit bi
 
 ## Trust and permissions
 
-The repository contains a locally tested GitHub App token provider in internal/githubapp. It implements the TokenSource interface and requests a token narrowed to one repository with Contents: read and Metadata: read only. No live App has been configured yet. For this adapter, grant no write permissions. Expected repository permissions are:
+The repository contains a locally tested GitHub App token provider in internal/githubapp. It implements the TokenSource interface and requests a token narrowed to one repository with Contents: read and Metadata: read only. On 2026-12-19, the live App installation and exact repository-scoped read-only token were verified for both Aegis-Evolve and Citiviser; a full Citiviser snapshot was completed and its manifest verified. For this adapter, grant no write permissions. Expected repository permissions are:
 
 - Contents: read-only.
 - Metadata: read-only.
 
 Do not inject a personal access token with broader rights merely to make a test pass. Do not log installation tokens. Do not save them in the snapshot, manifest, audit ledger or build artifacts.
 
-The snapshot adapter validates token syntax and receives its token through an interface. The companion App provider verifies the configured installation ID/account and checks the returned token's repository and permissions, but neither package implements tenant consent, proof of repository ownership, token revocation monitoring or tenant-to-repository authorization. Those remain identity/control-plane responsibilities.
+The snapshot adapter validates token syntax and receives its token through an interface. The companion App provider verifies the configured installation ID/account and checks the returned token's repository and permissions. Neither package implements tenant consent, proof of repository ownership, token revocation monitoring or tenant-to-repository authorization. Those remain identity/control-plane responsibilities.
 
 ## Origin and network controls
 
-- Production HTTPS requests are restricted to `api.github.com__.
+- Production HTTPS requests are restricted to `api.github.com.
 - HTTP is accepted only for loopback test servers.
 - Redirects are never followed.
 - Requests have a bounded timeout and response-body limit.
@@ -55,9 +55,9 @@ GitHub Enterprise is intentionally not enabled by this implementation. Supportin
 
 ## Snapshot limits
 
-Default hard ceilings: 4,096 recursive tree entries, 128 regular files, 8 MiB per blob, 64 MiB total blob content, and 16 MiB per JSON API response. Callers may lower these limits but cannot raise them above the code's hard ceilings.
+Default hard ceilings: 4,096 recursive tree entries, 1,024 regular files, 8 MiB per blob, 64 MiB total blob content, and 16 MiB per JSON API response. The file-count ceiling is independent of patch policy limits; patch proposals remain separately bounded. Callers may lower these limits but cannot raise them above the code's hard ceilings.
 
-A repository larger than the configured bounds is rejected rather than partially snapshotted. A truncated GitHub tree response is always rejected; the adapter does not silently continue with incomplete provenance.
+A repository larger than the configured bounds is rejected rather than partially snapshotted. Before blob downloads, the adapter reports tree-advertised file count, aggregate bytes and largest blob against the configured budget; these metadata estimates are checked again against actual blob responses during acquisition. A truncated GitHub tree response is always rejected; the adapter does not silently continue with incomplete provenance.
 
 ## Refused Git object types
 
@@ -76,7 +76,7 @@ These rules are intentionally stricter than Git itself. A later compatibility fe
 - Only the default branch can be fetched; callers cannot select arbitrary tags/commits yet.
 - No pagination fallback or non-recursive tree fallback exists. A truncated response fails closed.
 - Blob fetches are sequential; no parallel fetch scheduler, bounded concurrency, retry policy, or rate-limit backoff is implemented.
-- TokenSource is injected. A GitHub App installation-token provider exists and is locally mock-tested, but real credentials, App installation and live API validation remain pending.
+- TokenSource is injected. A GitHub App installation-token provider exists, is locally mock-tested and has passed live read-only snapshot verification against the Aegis-Evolve and Citiviser repositories. This does not establish tenant consent or tenant authorization.
 - Installation tokens are capped at 16 KiB, requests are bounded by a client timeout, and redirects are disabled.
 - The adapter does not materialize files onto disk, run package managers, build the project, or execute tests from the repository.
 - Git SHA-1 object IDs are integrity-checked to Git's existing object format; the additional file manifest uses SHA-256. This is not a claim that SHA-1 is collision-resistant for arbitrary attacker-chosen files.
