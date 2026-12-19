@@ -486,6 +486,21 @@ func TestNewAcceptsRSAKeysInPKCS8Format(t *testing.T) {
 	}
 }
 
+func TestNewAcceptsFlattenedSingleLineRSAPEM(t *testing.T) {
+	_, keyPEM := testKeyPEM(t)
+	flattened := []byte(strings.ReplaceAll(string(keyPEM), "\n", ""))
+	if strings.ContainsAny(string(flattened), "\r\n") {
+		t.Fatal("test PEM was not flattened")
+	}
+	source, err := New("12345", 777, flattened, nil, "https://api.github.com")
+	if err != nil {
+		t.Fatalf("valid flattened RSA PEM rejected: %v", err)
+	}
+	if source == nil {
+		t.Fatal("New returned a nil token source")
+	}
+}
+
 func TestNewRejectsWeakAndAmbiguousPEMKeys(t *testing.T) {
 	weakKey, err := rsa.GenerateKey(rand.Reader, 1024)
 	if err != nil {
@@ -493,10 +508,16 @@ func TestNewRejectsWeakAndAmbiguousPEMKeys(t *testing.T) {
 	}
 	weakPEM := pem.EncodeToMemory(&pem.Block{Type: "RSA PRIVATE KEY", Bytes: x509.MarshalPKCS1PrivateKey(weakKey)})
 	_, strongPEM := testKeyPEM(t)
+	flattened := strings.ReplaceAll(string(strongPEM), "\n", "")
+	malformedFlattened := strings.Replace(flattened, "M", " M", 1)
+	mismatchedFooter := strings.Replace(flattened, "END RSA PRIVATE KEY", "END PRIVATE KEY", 1)
 	cases := [][]byte{
 		weakPEM,
 		append(append([]byte(nil), strongPEM...), strongPEM...),
 		pem.EncodeToMemory(&pem.Block{Type: "PRIVATE KEY", Bytes: []byte("not-pkcs8")}),
+		[]byte(malformedFlattened),
+		[]byte(mismatchedFooter),
+		[]byte(flattened + "trailing-data"),
 	}
 	for i, keyPEM := range cases {
 		if _, err := New("12345", 777, keyPEM, nil, "https://api.github.com"); err == nil {

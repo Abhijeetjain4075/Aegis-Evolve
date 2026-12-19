@@ -413,11 +413,43 @@ func (s *Source) endpoint(segments []string) (string, error) {
 	return base.String(), nil
 }
 
+// normalizeSingleLinePEM supports secret stores that flatten a PEM value into
+// one line. It accepts only an exact, whitespace-free PEM envelope with a
+// valid base64 body; normal multiline PEM values pass through unchanged.
+func normalizeSingleLinePEM(data []byte) []byte {
+	if bytes.ContainsAny(data, "\r\n") {
+		return data
+	}
+	value := strings.TrimSpace(string(data))
+	const beginPrefix = "-----BEGIN "
+	if !strings.HasPrefix(value, beginPrefix) {
+		return data
+	}
+	headerEnd := strings.Index(value[len(beginPrefix):], "-----")
+	if headerEnd < 0 {
+		return data
+	}
+	headerEnd += len(beginPrefix)
+	blockType := value[len(beginPrefix):headerEnd]
+	if blockType != "RSA PRIVATE KEY" && blockType != "PRIVATE KEY" {
+		return data
+	}
+	footer := "-----END " + blockType + "-----"
+	if !strings.HasSuffix(value, footer) || len(value) <= headerEnd+5+len(footer) {
+		return data
+	}
+	body := value[headerEnd+5 : len(value)-len(footer)]
+	if _, err := base64.StdEncoding.Strict().DecodeString(body); err != nil {
+		return data
+	}
+	return []byte(value[:headerEnd+5] + "\n" + body + "\n" + footer + "\n")
+}
+
 func parseRSAPrivateKey(data []byte) (*rsa.PrivateKey, error) {
 	if len(data) == 0 || len(data) > maxPrivateKeyPEM {
 		return nil, fmt.Errorf("GitHub App private-key PEM is empty or exceeds the size limit")
 	}
-	block, rest := pem.Decode(data)
+	block, rest := pem.Decode(normalizeSingleLinePEM(data))
 	if block == nil || strings.TrimSpace(string(rest)) != "" {
 		return nil, fmt.Errorf("GitHub App private key must contain exactly one valid PEM block")
 	}
